@@ -5,6 +5,7 @@ import { StatusPill, rideStatusTone } from "../components/StatusPill";
 import { CallButton } from "../components/CallButton";
 import { TripMap, tripColor } from "../components/TripMap";
 import { FlightMap } from "../components/FlightMap";
+import { googleMapsKey, setGooglePreferred } from "../lib/googleMaps";
 import { openInWindow } from "../lib/openWindow";
 import { formatDateTime } from "../utils";
 import { DispatchPanel } from "../components/DispatchPanel";
@@ -299,7 +300,9 @@ export function TripTrackerPage({ focus = null }) {
         </div>
         <div className="tt-head-right">
           {!focus ? <button className="btn ghost" disabled={sheetBusy} onClick={saveDispatchSheet} title="Save every live ride with full phone numbers as a page that works offline. Each ride is logged as a number view.">{sheetBusy ? "Saving..." : "Offline dispatch sheet"}</button> : null}
-          <span className={`tt-mode ${mapMode.mode}`} title={mapMode.reason}>{mapMode.mode === "google" ? "Google Maps" : "Basic map"}</span>
+          {googleMapsKey && !mapMode.reason
+            ? <button type="button" className={`tt-mode ${mapMode.mode}`} onClick={() => setGooglePreferred(mapMode.mode !== "google")} title={mapMode.mode === "google" ? "Switch back to the free basic map" : "Switch to Google Maps for live traffic. Google bills each map load, so switch back when done."}>{mapMode.mode === "google" ? "Google Maps" : "Basic map"} · {mapMode.mode === "google" ? "use basic" : "use Google"}</button>
+            : <span className={`tt-mode ${mapMode.mode}`} title={mapMode.reason}>{mapMode.mode === "google" ? "Google Maps" : "Basic map"}</span>}
           {updatedAt ? <span className="tt-updated"><i className="tt-pulse" /> Updated {clock(updatedAt.toISOString())} · every 10s</span> : null}
         </div>
       </div>

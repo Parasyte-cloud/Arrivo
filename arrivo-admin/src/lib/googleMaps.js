@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 // Loads the Google Maps JavaScript API once, on demand. The key is a browser key
 // (VITE_GOOGLE_MAPS_API_KEY) restricted by HTTP referrer to the Ops Console domains,
 // with the Maps JavaScript API and Routes API enabled. Without a key the
@@ -26,4 +28,25 @@ export function loadGoogleMaps(key = googleMapsKey) {
   });
   loading.catch(() => { loading = null; });
   return loading;
+}
+
+// Google bills every map it draws (US$7 per 1,000 loads after the first 10,000 a month), and the
+// Trip Tracker redraws on every visit. So Ops starts on the free basic map, and a person who needs
+// live traffic turns Google on with the map badge. The choice is kept per browser. PArAsYtE
+const PREF_KEY = "ra_gm_on";
+export function googlePreferred() {
+  try { return Boolean(googleMapsKey) && window.localStorage.getItem(PREF_KEY) === "1"; } catch { return false; }
+}
+export function setGooglePreferred(on) {
+  try { if (on) window.localStorage.setItem(PREF_KEY, "1"); else window.localStorage.removeItem(PREF_KEY); } catch { /* private mode: lasts this page only */ }
+  window.dispatchEvent(new CustomEvent("ra-gm-pref", { detail: Boolean(on) }));
+}
+export function useGooglePreferred() {
+  const [on, setOn] = useState(googlePreferred);
+  useEffect(() => {
+    const f = (e) => setOn(Boolean(e.detail) && Boolean(googleMapsKey));
+    window.addEventListener("ra-gm-pref", f);
+    return () => window.removeEventListener("ra-gm-pref", f);
+  }, []);
+  return on;
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { googleMapsKey, loadGoogleMaps } from "../lib/googleMaps";
+import { googleMapsKey, loadGoogleMaps, useGooglePreferred } from "../lib/googleMaps";
 
 const LAGOS = { lat: 6.5244, lng: 3.3792 };
 
@@ -372,6 +372,7 @@ function LeafletTripMap({ trips, selectedId, onSelect, onRoute, plane }) {
 }
 
 export function TripMap({ trips, selectedId, onSelect, onRoute, onMode, plane = null }) {
+  const wantGoogle = useGooglePreferred();
   const [failed, setFailed] = useState(!googleMapsKey);
   const [reason, setReason] = useState(googleMapsKey ? "" : "No Google Maps key is set, so this is the basic map.");
 
@@ -381,9 +382,10 @@ export function TripMap({ trips, selectedId, onSelect, onRoute, onMode, plane = 
     return () => window.removeEventListener("ra-gm-auth-failure", onAuth);
   }, []);
 
-  useEffect(() => { onMode(failed ? { mode: "basic", reason } : { mode: "google", reason: "" }); }, [failed, reason, onMode]);
+  const basic = failed || !wantGoogle;
+  useEffect(() => { onMode(basic ? { mode: "basic", reason: failed ? reason : "" } : { mode: "google", reason: "" }); }, [basic, failed, reason, onMode]);
 
-  if (failed) return <LeafletTripMap trips={trips} selectedId={selectedId} onSelect={onSelect} onRoute={onRoute} plane={plane} />;
+  if (basic) return <LeafletTripMap trips={trips} selectedId={selectedId} onSelect={onSelect} onRoute={onRoute} plane={plane} />;
   return (
     <GoogleTripMap
       trips={trips}

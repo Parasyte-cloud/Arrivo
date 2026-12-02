@@ -138,3 +138,4 @@
 .dp-dot.on { background: var(--teal); }
 .dp-log { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .dp-log li span { color: var(--text-muted); margin-right: 8px; }
+button.tt-mode { border: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }

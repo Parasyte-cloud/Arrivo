@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { googleMapsKey, loadGoogleMaps } from "../lib/googleMaps";
+import { googleMapsKey, loadGoogleMaps, useGooglePreferred } from "../lib/googleMaps";
 import { DARK_STYLE, PLANE_PATH } from "./TripMap";
 
 // A flight-tracking map in the style of the airline trackers: the flown path as a solid line, the
@@ -172,11 +172,12 @@ function LeafletFlightMap({ flight }) {
 }
 
 export function FlightMap({ flight }) {
+  const wantGoogle = useGooglePreferred();
   const [failed, setFailed] = useState(!googleMapsKey);
   useEffect(() => {
     const onAuth = () => setFailed(true);
     window.addEventListener("ra-gm-auth-failure", onAuth);
     return () => window.removeEventListener("ra-gm-auth-failure", onAuth);
   }, []);
-  return failed ? <LeafletFlightMap flight={flight} /> : <GoogleFlightMap flight={flight} onFail={() => setFailed(true)} />;
+  return failed || !wantGoogle ? <LeafletFlightMap flight={flight} /> : <GoogleFlightMap flight={flight} onFail={() => setFailed(true)} />;
 }

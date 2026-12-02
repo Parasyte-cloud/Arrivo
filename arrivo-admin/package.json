@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node src/rideDeskHelpers.test.js && node src/opsExceptions.test.js"
+    "test": "node src/rideDeskHelpers.test.js && node src/opsExceptions.test.js && node src/googleMapsPref.test.js"
   },
   "dependencies": {
     "@stream-io/video-react-sdk": "^1.39.3",
