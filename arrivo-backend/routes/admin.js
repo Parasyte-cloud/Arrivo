@@ -570,7 +570,9 @@ const rideIdOf = (req) => (/^\d+$/.test(req.params.id) ? Number(req.params.id) :
 router.get("/trips/:id/drivers", async (req, res) => {
   const id = rideIdOf(req);
   if (!id) return res.status(400).json({ error: "Invalid ride id" });
-  const drivers = await dispatch.driverOptions(id);
+  // ?unapproved=1 (admin only) also lists drivers who are not approved yet, for the manual override.
+  const wantAll = req.query.unapproved === "1" && req.user.role === "admin";
+  const drivers = await dispatch.driverOptions(id, { includeUnapproved: wantAll });
   if (!drivers) return res.status(404).json({ error: "Ride not found" });
   res.json({ drivers });
 });
@@ -585,8 +587,13 @@ router.post("/trips/:id/assign-driver", async (req, res) => {
   const id = rideIdOf(req);
   const driverId = Number(req.body && req.body.driverId);
   if (!id || !Number.isInteger(driverId) || driverId < 1) return res.status(400).json({ error: "Need a ride and a driver." });
+  const override = req.body.override === true;
+  if (override) {
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Only an admin can bypass driver approval." });
+    if (String(req.body.note || "").trim().length < 5) return res.status(400).json({ error: "Give a short reason for the override (at least 5 characters)." });
+  }
   try {
-    const out = await dispatch.assignDriver({ rideId: id, driverId, actorId: req.user.id, note: req.body.note });
+    const out = await dispatch.assignDriver({ rideId: id, driverId, actorId: req.user.id, note: req.body.note, allowUnapproved: override });
     res.json({ ok: true, ...out });
   } catch (e) {
     if (e instanceof dispatch.DispatchError) return res.status(e.status).json({ error: e.message, code: e.code });

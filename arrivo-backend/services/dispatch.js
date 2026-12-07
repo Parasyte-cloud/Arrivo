@@ -146,9 +146,9 @@ class DispatchError extends Error {
 // swaps the driver on one that's accepted but not started. Same check a driver
 // faces when accepting: approved. Being on a trip right now is fine, the ride
 // may be hours away; the console shows it so ops can judge.
-async function assignDriver({ rideId, driverId, actorId, note }) {
+async function assignDriver({ rideId, driverId, actorId, note, allowUnapproved = false }) {
   const client = await pool.connect();
-  let fromDriverId = null, tier = null, holds = true;
+  let fromDriverId = null, tier = null, holds = true, unapproved = false;
   try {
     await client.query("BEGIN");
     const ride = (await client.query("SELECT id, ride_status, driver_id, service, booking_type FROM rides WHERE id = $1 FOR UPDATE", [rideId])).rows[0];
@@ -160,7 +160,10 @@ async function assignDriver({ rideId, driverId, actorId, note }) {
     const d = (await client.query(
       `SELECT d.id, d.is_verified, u.deleted_at FROM drivers d JOIN users u ON u.id = d.user_id WHERE d.id = $1`, [driverId])).rows[0];
     if (!d || d.deleted_at) throw new DispatchError(404, "driver_not_found", "Driver not found.");
-    if (!d.is_verified) throw new DispatchError(409, "not_verified", "That driver isn't approved yet.");
+    // An admin can knowingly bypass approval (allowUnapproved) to cover a paid ride; the route demands a reason
+    // and an admin role, and it is written to the audit trail below.
+    if (!d.is_verified && !allowUnapproved) throw new DispatchError(409, "not_verified", "That driver isn't approved yet.");
+    unapproved = !d.is_verified;
 
     // Staff may put any approved driver on any ride (ops sometimes has to cover a gap), so this never blocks.
     // When the driver does not hold the ride's service it is written to the audit trail and returned, so the
@@ -173,7 +176,8 @@ async function assignDriver({ rideId, driverId, actorId, note }) {
     await client.query(
       `UPDATE rides SET driver_id = $2, ride_status = 'accepted', preferred_driver_id = NULL, updated_at = now() WHERE id = $1`,
       [rideId, driverId]);
-    await logEvent(client, { rideId, kind: fromDriverId ? "reassigned" : "assigned", actorId, driverId, fromDriverId, note: note ? String(note).slice(0, 300) : null });
+    await logEvent(client, { rideId, kind: fromDriverId ? "reassigned" : "assigned", actorId, driverId, fromDriverId,
+      note: (unapproved ? "APPROVAL BYPASSED: " : "") + (note ? String(note).slice(0, 300) : "") || null });
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
@@ -201,22 +205,26 @@ async function assignDriver({ rideId, driverId, actorId, note }) {
     tierNote = `${name} does not hold the ${tier} service. Assigned by staff anyway.`;
     await logSafetyEvent(pool, "manual_assignment_without_tier", { rideId, userId: actorId, driverId, detail: { tier } });
   }
-  return { rideId, driverId, fromDriverId, tier, tierNote };
+  if (unapproved) {
+    tierNote = [tierNote, "This driver is not approved yet. Assigned by an admin override."].filter(Boolean).join(" ");
+    await logSafetyEvent(pool, "manual_assignment_unapproved_driver", { rideId, userId: actorId, driverId, detail: { note: note || null } });
+  }
+  return { rideId, driverId, fromDriverId, tier, tierNote, unapproved };
 }
 
 // Drivers ops can pick from, best first: online and free, then nearest to the pickup.
-async function driverOptions(rideId) {
+async function driverOptions(rideId, { includeUnapproved = false } = {}) {
   const ride = (await pool.query("SELECT id, pickup_lat, pickup_lng, driver_id, service, booking_type FROM rides WHERE id = $1", [rideId])).rows[0];
   if (!ride) return null;
   const tier = tierForRide(ride);
   const r = await pool.query(
-    `SELECT d.id, u.name, d.is_online, d.rating, d.current_lat, d.current_lng, d.location_updated_at,
+    `SELECT d.id, u.name, d.is_online, d.is_verified, d.rating, d.current_lat, d.current_lng, d.location_updated_at,
             v.make_model, v.plate_number, v.vehicle_type,
             EXISTS (SELECT 1 FROM rides b WHERE b.driver_id = d.id AND b.ride_status = 'in_progress') AS mid_trip,
             (SELECT count(*)::int FROM rides a WHERE a.driver_id = d.id AND a.ride_status = 'accepted') AS upcoming,
             ${HOLDS_TIER_SQL('d.id', '$1')} AS holds_tier
      FROM drivers d JOIN users u ON u.id = d.user_id LEFT JOIN vehicles v ON v.id = d.vehicle_id
-     WHERE d.is_verified AND u.deleted_at IS NULL`, [tier]);
+     WHERE (d.is_verified OR $2::boolean) AND u.deleted_at IS NULL`, [tier, !!includeUnapproved]);
   const toRad = (x) => (x * Math.PI) / 180;
   const km = (a, b, c, d) => {
     if ([a, b, c, d].some((v) => v == null)) return null;
@@ -225,12 +233,12 @@ async function driverOptions(rideId) {
     return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 10) / 10;
   };
   return r.rows.map((d) => ({
-    id: d.id, name: d.name, holdsTier: d.holds_tier, tier, online: d.is_online, rating: d.rating, midTrip: d.mid_trip, upcoming: d.upcoming,
+    id: d.id, name: d.name, approved: !!d.is_verified, holdsTier: d.holds_tier, tier, online: d.is_online, rating: d.rating, midTrip: d.mid_trip, upcoming: d.upcoming,
     vehicle: d.make_model ? `${d.make_model}${d.plate_number ? ` (${d.plate_number})` : ""}` : null, vehicleType: d.vehicle_type,
     kmToPickup: km(Number(ride.pickup_lat), Number(ride.pickup_lng), d.current_lat, d.current_lng),
     lastSeen: d.location_updated_at, current: d.id === ride.driver_id,
   })).sort((a, b) =>
-    (b.holdsTier - a.holdsTier) || (b.online - a.online) || (a.midTrip - b.midTrip) || ((a.kmToPickup ?? 1e9) - (b.kmToPickup ?? 1e9)) || a.name.localeCompare(b.name));
+    (b.approved - a.approved) || (b.holdsTier - a.holdsTier) || (b.online - a.online) || (a.midTrip - b.midTrip) || ((a.kmToPickup ?? 1e9) - (b.kmToPickup ?? 1e9)) || a.name.localeCompare(b.name));
 }
 
 async function dispatchHistory(rideId) {
