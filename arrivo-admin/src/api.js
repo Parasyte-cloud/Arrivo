@@ -363,8 +363,8 @@ export const resendPersonSetup = (token, id) =>
     token,
   });
 // Dispatch (arrivo-backend/services/dispatch.js).
-export const getTripDrivers = (token, id) => request(`/api/admin/trips/${id}/drivers`, token);
+export const getTripDrivers = (token, id, unapproved = false) => request(`/api/admin/trips/${id}/drivers${unapproved ? "?unapproved=1" : ""}`, token);
 export const getTripDispatch = (token, id) => request(`/api/admin/trips/${id}/dispatch`, token);
-export const assignTripDriver = (token, id, driverId, note) =>
-  request(`/api/admin/trips/${id}/assign-driver`, token, { method: "POST", body: JSON.stringify({ driverId, note }) });
+export const assignTripDriver = (token, id, driverId, note, override = false) =>
+  request(`/api/admin/trips/${id}/assign-driver`, token, { method: "POST", body: JSON.stringify({ driverId, note, override }) });
 export const alertTripDrivers = (token, id) => request(`/api/admin/trips/${id}/alert-drivers`, token, { method: "POST" });

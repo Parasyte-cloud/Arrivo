@@ -17,12 +17,15 @@ const EVENT_TEXT = {
 };
 
 export function DispatchPanel({ trip, onChanged }) {
-  const { token, can } = useAuth();
+  const { token, can, user } = useAuth();
+  const isAdmin = !!user && user.role === "admin";
   const canManage = can("trip-tracker", "manage");
   const tripId = trip ? trip.id : null;
   const [events, setEvents] = useState([]);
   const [drivers, setDrivers] = useState(null);
   const [picking, setPicking] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [err, setErr] = useState(null);
@@ -37,21 +40,24 @@ export function DispatchPanel({ trip, onChanged }) {
   }, [token, tripId]);
 
   useEffect(() => {
-    setPicking(false); setDrivers(null); setMsg(null); setErr(null); setJustAssigned(null);
+    setPicking(false); setShowAll(false); setReason(""); setDrivers(null); setMsg(null); setErr(null); setJustAssigned(null);
     loadEvents();
   }, [tripId, loadEvents]);
 
-  const startPicking = async () => {
+  const startPicking = async (all = showAll) => {
     setPicking(true); setErr(null);
-    try { setDrivers((await api.getTripDrivers(token, tripId)).drivers); } catch (e) { setErr(e.message); }
+    try { setDrivers((await api.getTripDrivers(token, tripId, all)).drivers); } catch (e) { setErr(e.message); }
   };
+  const toggleAll = (on) => { setShowAll(on); setDrivers(null); startPicking(on); };
 
   const assign = async (d) => {
     const verb = driverName ? `Move ride #${trip.id} from ${driverName} to ${d.name}` : `Give ride #${trip.id} to ${d.name}`;
-    if (!window.confirm(`${verb}? They and the rider are told straight away.`)) return;
+    const override = d.approved === false;
+    if (override && reason.trim().length < 5) { setErr("Type a short reason first. An unapproved driver can only be assigned with one."); return; }
+    if (!window.confirm(`${verb}?${override ? " This driver is NOT approved. You are bypassing approval, and it is logged under your name." : ""} They and the rider are told straight away.`)) return;
     setBusy(true); setErr(null);
     try {
-      const out = await api.assignTripDriver(token, tripId, d.id);
+      const out = await api.assignTripDriver(token, tripId, d.id, override ? reason.trim() : undefined, override);
       setJustAssigned(d.name);
       setMsg(`${d.name} has the ride. They and the rider have been told.${out && out.tierNote ? " Note: " + out.tierNote : ""}`);
       setPicking(false);
@@ -100,12 +106,20 @@ export function DispatchPanel({ trip, onChanged }) {
 
       {picking ? (
         <div className="dp-list">
+          {isAdmin ? (
+            <div className="dp-override">
+              <label><input type="checkbox" checked={showAll} onChange={(e) => toggleAll(e.target.checked)} /> Include drivers who are not approved yet (admin override)</label>
+              {showAll ? (
+                <input className="field" placeholder="Reason for the override (required, logged)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+              ) : null}
+            </div>
+          ) : null}
           {!drivers ? <p className="tt-note">Loading drivers…</p> : null}
-          {drivers && !drivers.length ? <p className="tt-note">No approved drivers yet.</p> : null}
+          {drivers && !drivers.length ? <p className="tt-note">No approved drivers yet.{isAdmin ? " Tick the override above to pick an unapproved one." : " Ask an admin."}</p> : null}
           {(drivers || []).map((d) => (
             <div className="dp-row" key={d.id}>
               <div>
-                <strong>{d.name}</strong>{d.holdsTier === false ? <span className="tt-tag" title="Ops can still assign this driver">Not on this service</span> : null}
+                <strong>{d.name}</strong>{d.approved === false ? <span className="tt-tag warn" title="Not approved yet. Admin override only">Not approved</span> : null}{d.holdsTier === false ? <span className="tt-tag" title="Ops can still assign this driver">Not on this service</span> : null}
                 <span>
                   <span className={d.online ? "dp-dot on" : "dp-dot"} />
                   {d.online ? "Online" : "Offline"}
