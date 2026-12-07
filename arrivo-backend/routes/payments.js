@@ -17,6 +17,7 @@ const {
 } = require("../services/paymentOrders");
 const { computeVehicleCount } = require("../services/fare");
 const { sendWhatsAppMessage } = require("../services/whatsapp");
+const dispatch = require("../services/dispatch");
 const router = express.Router();
 
 // Support-assisted bookings (routes/support.js) never create a ride at
@@ -478,6 +479,8 @@ async function handleAssistedBooking(booking, { reference, amountKobo }) {
     client.release();
   }
   await markOrderFinalized(pool, reference, newRide.id);
+  // Manual / staff-assisted bookings reach the driver app like any other ride. Never throws.
+  dispatch.alertDrivers(newRide.id);
   console.log(`Assisted booking #${booking.id} paid via webhook, ref ${reference} -- created ride #${newRide.id}.`);
 
   const rider = await pool.query("SELECT phone, name, email FROM users WHERE id = $1", [booking.rider_id]);
