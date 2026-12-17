@@ -7,27 +7,13 @@ import { fetchStreamCallAuth } from "./streamPushAuth";
 // its own distinct set (see its own utils/setPushConfig.js) since it has a
 // different bundle id / package name and therefore its own Firebase
 // Android app + Apple VoIP certificate.
-const IOS_PUSH_PROVIDER_NAME = "apn-video-rider";
 const ANDROID_PUSH_PROVIDER_NAME = "firebase-video-rider";
 
 export function setPushConfig() {
   StreamVideoRN.setPushConfig({
-    ios: {
-      pushProviderName: IOS_PUSH_PROVIDER_NAME,
-      // Riders and drivers can now start either a voice-only or a video
-      // call (see TrackingScreen.js's callDriverInApp) — CallKit needs
-      // supportsVideo: true so its native incoming-call screen offers a
-      // camera-enabled answer path instead of assuming audio-only.
-      supportsVideo: true,
-      callsHistory: true,
-      displayCallTimeout: 60000,
-      // Without this, an accepted call would drop the instant the rider
-      // locks their phone or switches apps mid-conversation — CallKit
-      // needs this to keep reporting the call as ongoing in the
-      // background. Paired with "iosKeepCallAlive": true on the
-      // @stream-io/video-react-native-sdk config plugin in app.json.
-      enableOngoingCalls: true,
-    },
+    // No ios block on purpose. Apple rejected the VoIP and audio background modes
+    // (2.5.4), so iPhone calls work only while the app is open. A normal
+    // notification still goes out for a call. See plugins/withoutIosBackgroundCalls.js.
     android: {
       pushProviderName: ANDROID_PUSH_PROVIDER_NAME,
       incomingChannel: {
@@ -35,7 +21,7 @@ export function setPushConfig() {
         name: "Call notifications",
         vibration: true,
       },
-      // Same reasoning as iOS above — keeps the call alive via a
+      // Keeps the call alive if the rider switches apps or locks the phone, via a
       // foreground service when backgrounded. Paired with
       // "androidKeepCallAlive": true in app.json.
       enableOngoingCalls: true,

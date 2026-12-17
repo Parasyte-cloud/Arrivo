@@ -111,6 +111,7 @@
         }
       ],
       "expo-web-browser",
+      "./plugins/withoutIosBackgroundCalls.js",
       [
         "@stream-io/video-react-native-sdk",
         {
