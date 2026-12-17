@@ -528,6 +528,7 @@
     "notAPlacard": "Dieser QR-Code sieht nicht nach einem RideArrivo-Fahrerschild aus."
   },
   "signup": {
+    "optional": "(optional)",
     "pleaseAllowPhotoAccessTo": "Bitte erlauben Sie den Fotozugriff, um ein Profilbild hinzuzufügen.",
     "pleaseChooseAnImageSmaller": "Bitte wählen Sie ein Bild unter 4 MB.",
     "couldnTReadThatPhoto": "Das Foto konnte nicht gelesen werden. Bitte versuchen Sie ein anderes.",

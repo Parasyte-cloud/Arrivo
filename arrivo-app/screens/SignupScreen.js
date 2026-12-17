@@ -9,7 +9,7 @@ import { colors, spacing, tint, isDark } from "../theme/tokens";
 import { PrivacyPolicyModal } from "../components/PrivacyPolicyModal";
 import { useAuth } from "../context/AuthContext";
 import PhoneInput from "../components/PhoneInput";
-import { validatePhone, validateOptionalPhone, DEFAULT_DIAL } from "../utils/phoneValidation";
+import { validateOptionalPhone, DEFAULT_DIAL } from "../utils/phoneValidation";
 import OAuthButtons, { SHOW_SOCIAL_SIGN_IN } from "../components/OAuthButtons";
 import LanguageChips from "../components/LanguageChips";
 import ParasyteSignature from "../components/ParasyteSignature";
@@ -99,7 +99,7 @@ export default function SignupScreen({ navigation }) {
       setError(t("signup.passwordsDoNotMatch"));
       return;
     }
-    const whatsappResult = validatePhone(whatsappDial, whatsappNational);
+    const whatsappResult = validateOptionalPhone(whatsappDial, whatsappNational);
     if (!whatsappResult.valid) {
       setError(whatsappResult.message);
       return;
@@ -107,10 +107,6 @@ export default function SignupScreen({ navigation }) {
     const phoneResult = validateOptionalPhone(phoneDial, phoneNational);
     if (!phoneResult.valid) {
       setError(phoneResult.message);
-      return;
-    }
-    if (!country.trim()) {
-      setError(t("signup.enterCountry"));
       return;
     }
     if (!agreedToTerms) {
@@ -123,7 +119,7 @@ export default function SignupScreen({ navigation }) {
         firstName, lastName, email: email.trim().toLowerCase(), passportNumber,
         phone: phoneResult.full || undefined,
         password, confirmPassword, agreedToTerms, preferredLanguage: language,
-        whatsappNumber: whatsappResult.full, countryOfResidence: country.trim(),
+        whatsappNumber: whatsappResult.full || undefined, countryOfResidence: country.trim() || undefined,
         avatarDataUrl: avatarDataUrl || undefined,
       });
     } catch (e) {
@@ -203,7 +199,7 @@ export default function SignupScreen({ navigation }) {
           onChangeText={setPassportNumber}
         />
         <Text style={styles.helperText}>{t("signup.anyGovernmentLicensedIdPassport")}</Text>
-        <Text style={styles.label}>{t("auth.phone")}</Text>
+        <Text style={styles.label}>{t("auth.phone")} {t("signup.optional")}</Text>
         <PhoneInput
           dial={phoneDial}
           national={phoneNational}
@@ -212,7 +208,7 @@ export default function SignupScreen({ navigation }) {
           placeholder={t("auth.phone")}
         />
 
-        <Text style={styles.label}>{t("signup.whatsappNumber")}</Text>
+        <Text style={styles.label}>{t("signup.whatsappNumber")} {t("signup.optional")}</Text>
         <PhoneInput
           dial={whatsappDial}
           national={whatsappNational}
@@ -223,7 +219,7 @@ export default function SignupScreen({ navigation }) {
 
         <TextInput
           style={styles.input}
-          placeholder={t("signup.countryOfResidence")}
+          placeholder={`${t("signup.countryOfResidence")} ${t("signup.optional")}`}
           placeholderTextColor={colors.textMuted}
           value={country}
           onChangeText={setCountry}

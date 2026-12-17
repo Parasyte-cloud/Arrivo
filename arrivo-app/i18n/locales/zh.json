@@ -528,6 +528,7 @@
     "notAPlacard": "该二维码不像 RideArrivo 司机牌。"
   },
   "signup": {
+    "optional": "（选填）",
     "pleaseAllowPhotoAccessTo": "请允许访问照片以添加头像。",
     "pleaseChooseAnImageSmaller": "请选择小于 4MB 的图片。",
     "couldnTReadThatPhoto": "无法读取该照片，请换一张。",

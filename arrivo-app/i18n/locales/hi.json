@@ -528,6 +528,7 @@
     "notAPlacard": "वह QR कोड RideArrivo ड्राइवर की तख़्ती जैसा नहीं लगता।"
   },
   "signup": {
+    "optional": "(वैकल्पिक)",
     "pleaseAllowPhotoAccessTo": "प्रोफ़ाइल फ़ोटो जोड़ने के लिए कृपया फ़ोटो एक्सेस की अनुमति दें।",
     "pleaseChooseAnImageSmaller": "कृपया 4MB से छोटी छवि चुनें।",
     "couldnTReadThatPhoto": "वह फ़ोटो पढ़ी नहीं जा सकी। कृपया दूसरी आज़माएँ।",

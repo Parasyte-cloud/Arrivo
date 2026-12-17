@@ -528,6 +528,7 @@
     "notAPlacard": "Ce code QR ne ressemble pas à une pancarte de chauffeur RideArrivo."
   },
   "signup": {
+    "optional": "(facultatif)",
     "pleaseAllowPhotoAccessTo": "Veuillez autoriser l'accès aux photos pour ajouter une photo de profil.",
     "pleaseChooseAnImageSmaller": "Veuillez choisir une image de moins de 4 Mo.",
     "couldnTReadThatPhoto": "Impossible de lire cette photo. Veuillez en essayer une autre.",

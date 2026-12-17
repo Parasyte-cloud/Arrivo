@@ -528,6 +528,7 @@
     "notAPlacard": "Ese código QR no parece un cartel de conductor de RideArrivo."
   },
   "signup": {
+    "optional": "(opcional)",
     "pleaseAllowPhotoAccessTo": "Permite el acceso a las fotos para añadir una foto de perfil.",
     "pleaseChooseAnImageSmaller": "Elige una imagen de menos de 4 MB.",
     "couldnTReadThatPhoto": "No se pudo leer esa foto. Prueba con otra.",
