@@ -528,6 +528,7 @@
     "notAPlacard": "That QR code doesn't look like a RideArrivo driver placard."
   },
   "signup": {
+    "optional": "(optional)",
     "pleaseAllowPhotoAccessTo": "Please allow photo access to add a profile picture.",
     "pleaseChooseAnImageSmaller": "Please choose an image smaller than 4MB.",
     "couldnTReadThatPhoto": "Couldn't read that photo. Please try another.",

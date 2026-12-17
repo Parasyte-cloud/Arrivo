@@ -10,7 +10,7 @@ import { colors, spacing, tint } from "../theme/tokens";
 import { useAuth } from "../context/AuthContext";
 import { DeleteAccountSection } from "../components/DeleteAccountSection";
 import PhoneInput from "../components/PhoneInput";
-import { validatePhone, splitPhone } from "../utils/phoneValidation";
+import { validateOptionalPhone, splitPhone } from "../utils/phoneValidation";
 import { supportedLanguages } from "../i18n";
 import { getRideHistory } from "../services/api";
 import ParasyteSignature from "../components/ParasyteSignature";
@@ -83,7 +83,7 @@ export default function ProfileScreen({ navigation }) {
   // Comparing the composed E.164 number (not the raw box contents) also
   // means a number stored bare by an older build reads as unsaved until
   // it's re-saved with its country code, which is exactly the nudge needed.
-  const whatsappResult = validatePhone(whatsappDial, whatsappNational);
+  const whatsappResult = validateOptionalPhone(whatsappDial, whatsappNational);
   const hasAnyContactInfo = whatsappNational.trim().length > 0 || country.trim().length > 0;
   const isSaved =
     !saving &&
@@ -119,7 +119,7 @@ export default function ProfileScreen({ navigation }) {
     }
     setSaving(true);
     try {
-      await updateProfile({ whatsappNumber: whatsappResult.full, countryOfResidence: country });
+      await updateProfile({ whatsappNumber: whatsappResult.full || "", countryOfResidence: country });
       // No setSaved(true) needed — isSaved above recomputes automatically
       // once updateProfile's setUser(data.user) lands, since it compares
       // against the now-updated user.whatsapp_number/country_of_residence.
